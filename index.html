@@ -95,9 +95,20 @@
   const clock = document.getElementById("clock");
   const message = document.getElementById("timer-message");
   const timeUpDialog = document.getElementById("time-up-dialog");
+  let timeUpStarted = false;
 
-  const countdown = setInterval(() => {
+  setInterval(() => {
     seconds--;
+
+    if (seconds < 0) {
+      const elapsedSeconds = -seconds;
+      const elapsedMinutes = Math.floor(elapsedSeconds / 60);
+      const elapsedRemainder = elapsedSeconds % 60;
+      clock.textContent = `-${elapsedMinutes}:${elapsedRemainder < 10 ? '0' : ''}${elapsedRemainder}`;
+      clock.setAttribute("aria-label", `${elapsedMinutes} minutes and ${elapsedRemainder} seconds elapsed`);
+      return;
+    }
+
     const m = Math.floor(seconds / 60);
     const s = seconds % 60;
     clock.textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
@@ -112,13 +123,24 @@
       message.textContent = "1 minute left. Please submit your form soon.";
     }
 
-    if (seconds <= 0) {
-      clearInterval(countdown);
+    if (seconds === 0 && !timeUpStarted) {
+      timeUpStarted = true;
+      banner.classList.remove("urgent");
       banner.classList.add("expired");
-      clock.textContent = "0:00";
-      clock.setAttribute("aria-label", "Time is up");
-      message.textContent = "Time is up. Submit your form now if it still allows a response.";
-      timeUpDialog.showModal();
+      banner.firstElementChild.textContent = "Time elapsed";
+      message.textContent = "TIME IS UP! Please submit your form immediately.";
+
+      // 1. Show the dialog immediately at 0:00
+      if (!timeUpDialog.open) {
+        timeUpDialog.showModal();
+      }
+
+      // 2. Re-open the dialog every 60 seconds if closed
+      setInterval(() => {
+        if (!timeUpDialog.open) {
+          timeUpDialog.showModal();
+        }
+      }, 60000);
     }
   }, 1000);
 </script>
